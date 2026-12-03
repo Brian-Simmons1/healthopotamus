@@ -5,9 +5,11 @@
 | Source | Status | How |
 |---|---|---|
 | **Oura Ring** | ✅ working | Official API v2 (OAuth2), scheduled sync |
-| **MyFitnessPal** | 🚧 next | Premium CSV export (website → emailed zip) |
-| **Jefit** | 🚧 planned | Official "Export Data" from jefit.com |
-| MCP server for Claude | 🚧 planned | Read-only queries over the database |
+| **Jefit** | ✅ working | Open Training API (personal access token, needs Elite), scheduled sync |
+| **Cronometer** | ✅ working | Daily nutrition CSV export, `healthopotamus import` |
+| **MyFitnessPal** | 🚧 planned | Premium CSV export (website → emailed zip) |
+| Smart scale (weight, body composition) | 🚧 planned | Export file |
+| MCP server for Claude | 🚧 next | Read-only queries over the database |
 
 ## Privacy
 
@@ -43,6 +45,26 @@ Oura retired personal access tokens in December 2025, so you need your own (free
 
 Oura refresh tokens are single-use. The app saves each new one before using it, so a crash mid-sync can't lock you out. If you're ever asked to log in again, just rerun step 3.
 
+## Connect Jefit
+
+Jefit's [Open Training API](https://www.jefit.com/open-training-api.txt) is in beta and requires a **Jefit Elite** subscription.
+
+1. Create a token at <https://www.jefit.com/my-jefit/settings/api-tokens>. Choose **Read-only**, because Healthopotamus never writes to Jefit.
+2. Add it to `config.toml` under `[jefit]` as `token = "jfit_pat_..."`, or set `JEFIT_TOKEN`.
+3. Run `healthopotamus sync`. The first run pulls your whole workout history.
+
+Each workout gets a category (`push`, `pull`, `legs`, `upper`, `lower`, `full_body`, `mixed`, `cardio`). It comes from the routine day's name, or, for workouts not tied to a routine day, from the body parts you trained. Override a day name in `[jefit.categories]`.
+
+Weights are stored in pounds, as Jefit sends them; the views add kg. One-arm and other per-side exercises count both sides, like Jefit does. `volume_lb` covers working sets only. `total_volume_lb` includes warm-ups and matches Jefit's own workout total.
+
+## Import files
+
+```bash
+healthopotamus import dailysummary.csv      # Cronometer "Daily Nutrition" export
+```
+
+The file type is detected from its columns. Importing a newer export replaces the same days instead of duplicating them, and the original file is kept in your data directory.
+
 ## Use it
 
 ```bash
@@ -57,7 +79,10 @@ healthopotamus sql "SELECT strftime('%Y-%m', day) month, ROUND(AVG(avg_hrv_ms),1
 
 | View | One row per | Highlights |
 |---|---|---|
-| `daily` | day | Everything merged. Currently Oura; nutrition and training are next |
+| `daily` | day | Everything merged: recovery (Oura), training (Jefit), nutrition |
+| `jefit_workout` | workout | category, routine day, duration, working sets, volume |
+| `jefit_set` | set | exercise, body part, set type, weight (lb/kg), reps, cardio duration/distance |
+| `nutrition_day` | day | calories, macros, fiber, sodium, caffeine, alcohol |
 | `oura_daily` | day | sleep, readiness and activity scores, sleep stages, HRV, resting HR, steps, temperature |
 | `oura_sleep_period` | sleep period | main sleep, naps and rests |
 | `oura_main_sleep` | day | the night's main sleep |
