@@ -26,7 +26,9 @@ from health_app.settings import OuraConfig
 
 AUTHORIZE_URL = "https://cloud.ouraring.com/oauth/authorize"
 TOKEN_URL = "https://api.ouraring.com/oauth/token"
-SCOPES = "personal daily heartrate workout tag session spo2 heart_health"
+# No `scope` parameter: Oura then requests every scope enabled on the API application, so
+# the checkboxes on the app's settings page are the single place to choose what is shared.
+# (The app form offers scopes, e.g. stress, that the published spec doesn't list yet.)
 TOKEN_FILE = "oura_token.json"
 REFRESH_MARGIN_S = 300  # refresh a little before expiry
 
@@ -42,7 +44,6 @@ def build_authorize_url(cfg: OuraConfig, state: str, code_challenge: str) -> str
         "response_type": "code",
         "client_id": cfg.client_id,
         "redirect_uri": cfg.redirect_uri,
-        "scope": SCOPES,
         "state": state,
         "code_challenge": code_challenge,
         "code_challenge_method": "S256",
