@@ -126,8 +126,12 @@ On Windows the command is `.venv\Scripts\healthopotamus-mcp.exe`. The Microsoft 
 
 ## Schedule it
 
-- **Linux / Pi:** a cron entry such as `15 * * * * /path/to/.venv/bin/healthopotamus sync >> ~/.local/share/healthopotamus/sync.log 2>&1`
-- **Windows:** Task Scheduler running `healthopotamus.exe sync` from the venv's `Scripts` folder
+`sync --log FILE` appends all output, including any crash, to a log file. That's what you want for unattended runs.
+
+- **Windows:** `.\scripts\windows\register-sync-task.ps1` creates a Task Scheduler task. It runs the sync silently (with `pythonw`) at 09:00, 13:00 and 21:00, and catches up after a missed run. The log goes to `%LOCALAPPDATA%\healthopotamus\sync.log`. Change the times with `-Times 07:30,20:00`, and remove the task with `-Unregister`.
+- **Linux / Pi:** a cron entry such as `15 9,13,21 * * * /path/to/.venv/bin/healthopotamus sync --log ~/.local/share/healthopotamus/sync.log`
+
+`healthopotamus status` shows the last runs. The MCP `describe_data` tool reports them too, so Claude will notice if a sync has been failing.
 
 ## How it's built
 

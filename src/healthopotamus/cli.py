@@ -29,7 +29,33 @@ def cmd_oura_login(args) -> int:
     return 0
 
 
+LOG_MAX_BYTES = 1_000_000
+
+
 def cmd_sync(args) -> int:
+    if not args.log:
+        return _sync(args)
+    # Scheduled runs (pythonw, no console): send all output, including crashes, to a log file.
+    import contextlib
+    import traceback
+    from datetime import datetime
+    from pathlib import Path
+    log = Path(args.log)
+    log.parent.mkdir(parents=True, exist_ok=True)
+    if log.exists() and log.stat().st_size > LOG_MAX_BYTES:
+        log.replace(log.with_name(log.name + ".1"))      # keep one previous log
+    with open(log, "a", encoding="utf-8") as f, contextlib.redirect_stdout(f), contextlib.redirect_stderr(f):
+        print(f"=== {datetime.now().isoformat(timespec='seconds')} sync ===")
+        try:
+            code = _sync(args)
+        except Exception:
+            traceback.print_exc()
+            code = 1
+        print(f"=== exit {code} ===\n")
+    return code
+
+
+def _sync(args) -> int:
     from healthopotamus.sources import jefit, oura, oura_auth
     settings.ensure_data_dir()
     cfg = settings.load_config()
@@ -154,6 +180,8 @@ def build_parser() -> argparse.ArgumentParser:
     ps = sub.add_parser("sync", help="pull new data from API sources")
     ps.add_argument("sources", nargs="*", metavar="SOURCE", help="oura, jefit (default: every configured source)")
     ps.add_argument("--full", action="store_true", help="re-fetch all history, not just recent days")
+    ps.add_argument("--log", metavar="FILE",
+                    help="append all output (and any crash) to FILE instead of the console; for scheduled runs")
     ps.set_defaults(func=cmd_sync)
 
     pi = sub.add_parser("import", help="import export files (e.g. Cronometer dailysummary.csv)")
