@@ -1,0 +1,135 @@
+"""Command line: health-app init | oura login | sync | status | sql."""
+
+from __future__ import annotations
+
+import argparse
+import sqlite3
+import sys
+
+from health_app import db, settings
+
+
+def cmd_init(args) -> int:
+    cfg = settings.ensure_data_dir()
+    with db.connect() as conn:
+        applied = db.migrate(conn)
+    print(f"Data directory: {settings.data_dir()}")
+    print(f"Config:         {cfg}")
+    print(f"Database:       {settings.db_path()}" + (f"  (applied {', '.join(applied)})" if applied else ""))
+    return 0
+
+
+def cmd_oura_login(args) -> int:
+    from health_app.sources import oura_auth
+    settings.ensure_data_dir()
+    cfg = settings.load_config().oura
+    oura_auth.login(cfg, open_browser=not args.no_browser)
+    print("Connected to Oura. Token saved in", settings.secrets_dir())
+    return 0
+
+
+def cmd_sync(args) -> int:
+    from health_app.sources import oura
+    settings.ensure_data_dir()
+    cfg = settings.load_config()
+    sources = args.sources or ["oura"]
+    unknown = set(sources) - {"oura"}
+    if unknown:
+        print(f"Unknown source(s): {', '.join(sorted(unknown))}. Available: oura", file=sys.stderr)
+        return 2
+    with db.connect() as conn:
+        db.migrate(conn)
+        if "oura" in sources:
+            print("Syncing Oura" + (" (full)" if args.full else "") + " ...")
+            oura.sync(conn, cfg.oura, full=args.full)
+    return 0
+
+
+def cmd_status(args) -> int:
+    if not settings.db_path().exists():
+        print("No database yet. Run: health-app init")
+        return 1
+    with db.connect(readonly=True) as conn:
+        print(f"Database: {settings.db_path()}\n")
+        print("Last runs:")
+        for r in conn.execute(
+            "SELECT source, started_at, status FROM ingest_run ORDER BY id DESC LIMIT 5"
+        ):
+            print(f"  {r['started_at']}  {r['source']:<8} {r['status']}")
+        print("\nOura documents:")
+        for r in conn.execute(
+            "SELECT endpoint, COUNT(*) n, MIN(day) first, MAX(day) last "
+            "FROM oura_document GROUP BY endpoint ORDER BY endpoint"
+        ):
+            print(f"  {r['endpoint']:<26} {r['n']:>6}  {r['first']} → {r['last']}")
+    return 0
+
+
+def cmd_sql(args) -> int:
+    """Run a read-only query. The connection itself is read-only, so writes are impossible."""
+    with db.connect(readonly=True) as conn:
+        try:
+            cur = conn.execute(args.query)
+        except sqlite3.Error as e:
+            print(f"SQL error: {e}", file=sys.stderr)
+            return 1
+        cols = [c[0] for c in cur.description or []]
+        rows = cur.fetchmany(args.limit)
+    if not cols:
+        return 0
+    widths = [max(len(c), *(len(_fmt(r[i])) for r in rows)) if rows else len(c) for i, c in enumerate(cols)]
+    print("  ".join(c.ljust(w) for c, w in zip(cols, widths)))
+    print("  ".join("-" * w for w in widths))
+    for r in rows:
+        print("  ".join(_fmt(v).ljust(w) for v, w in zip(r, widths)))
+    return 0
+
+
+def _fmt(v) -> str:
+    if v is None:
+        return ""
+    if isinstance(v, float):
+        return f"{v:.2f}"
+    return str(v)
+
+
+def build_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(prog="health-app", description=__doc__)
+    sub = p.add_subparsers(dest="cmd", required=True)
+
+    sub.add_parser("init", help="create the data directory, config and database").set_defaults(func=cmd_init)
+
+    po = sub.add_parser("oura", help="Oura account commands")
+    osub = po.add_subparsers(dest="oura_cmd", required=True)
+    pl = osub.add_parser("login", help="connect your Oura account (one time)")
+    pl.add_argument("--no-browser", action="store_true",
+                    help="print the URL and paste the redirect back (for headless machines)")
+    pl.set_defaults(func=cmd_oura_login)
+
+    ps = sub.add_parser("sync", help="pull new data from API sources")
+    ps.add_argument("sources", nargs="*", metavar="SOURCE", help="oura (default: all)")
+    ps.add_argument("--full", action="store_true", help="re-fetch all history, not just recent days")
+    ps.set_defaults(func=cmd_sync)
+
+    sub.add_parser("status", help="show what's in the database").set_defaults(func=cmd_status)
+
+    pq = sub.add_parser("sql", help="run a read-only SQL query")
+    pq.add_argument("query")
+    pq.add_argument("--limit", type=int, default=100)
+    pq.set_defaults(func=cmd_sql)
+    return p
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    try:
+        return args.func(args)
+    except KeyboardInterrupt:
+        return 130
+    except Exception as e:  # show a clean message for expected failures
+        from health_app.sources.oura import OuraApiError
+        from health_app.sources.oura_auth import OuraAuthError
+        if isinstance(e, (OuraApiError, OuraAuthError)):
+            print(f"error: {e}", file=sys.stderr)
+            return 1
+        raise

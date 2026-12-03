@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "health-app"
+version = "0.1.0"
+description = "Merge your Oura, workout and nutrition data into one local SQLite database you can query (including from Claude via MCP)."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+# Ingest + storage use only the standard library so it runs anywhere, including a Raspberry Pi.
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+health-app = "health_app.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+health_app = ["migrations/*.sql", "config.example.toml"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

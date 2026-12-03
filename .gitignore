@@ -1,0 +1,33 @@
+# --- Personal data: never commit ---
+# The app keeps its data OUTSIDE the repo by default (see README "Where your data lives").
+# These patterns are a second line of defence in case HEALTH_APP_DATA_DIR points inside it.
+data/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+config.toml
+.env
+.env.*
+!.env.example
+*token*.json
+secrets/
+
+# Source exports (MyFitnessPal, Jefit, Cronometer, ...). Test fixtures live in tests/fixtures
+# and are synthetic; anything else matching these is assumed to be real personal data.
+*.zip
+*.csv
+!tests/fixtures/**/*.csv
+
+# --- Python ---
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.coverage
