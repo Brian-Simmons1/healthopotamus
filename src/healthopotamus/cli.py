@@ -68,7 +68,7 @@ def cmd_import(args) -> int:
         for f in args.files:
             try:
                 r = files.import_file(conn, Path(f))
-            except (files.UnrecognizedFile, FileNotFoundError) as e:
+            except (ValueError, FileNotFoundError) as e:   # includes UnrecognizedFile, bad rows
                 print(f"error: {e}", file=sys.stderr)
                 status = 1
                 continue

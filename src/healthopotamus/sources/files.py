@@ -2,6 +2,7 @@
 
 Supported:
   * Cronometer "Daily Nutrition" export (dailysummary.csv)
+  * Smart-scale body composition export (Fitdays-style "BodyFatScale...csv", e.g. 1byone scales)
 
 Every imported file is copied, unchanged, into <data dir>/raw/<source>/ and recorded in
 `import_file` by content hash, so the database can always be rebuilt from the originals.
@@ -16,6 +17,7 @@ import json
 import shutil
 import sqlite3
 from dataclasses import dataclass
+from datetime import datetime
 from pathlib import Path
 from typing import Callable
 
@@ -67,8 +69,46 @@ def _load_cronometer_daily(conn, rows: list[dict], sha: str):
     return len(days), min(days, default=None), max(days, default=None)
 
 
+# --- Smart scale (Fitdays-style "BodyFatScale" export, e.g. 1byone scales) ---------------
+
+SCALE_COLUMNS = {"Time", "Weight", "Weight Unit", "Body Fat(%)", "Lean Body Mass"}
+SCALE_UNITS = {"lb": "lb", "lbs": "lb", "kg": "kg"}
+
+
+def _is_scale(header: list[str]) -> bool:
+    return SCALE_COLUMNS <= set(header)
+
+
+def _parse_scale_time(v: str) -> datetime:
+    # The app writes day-month-year ("24-11-2026 06:27:43"). Refuse anything else rather
+    # than silently swapping day and month.
+    return datetime.strptime(v.strip(), "%d-%m-%Y %H:%M:%S")
+
+
+def _load_scale(conn, rows: list[dict], sha: str):
+    now = db.now_utc()
+    days = []
+    for r in rows:
+        at = _parse_scale_time(r["Time"])
+        unit = SCALE_UNITS.get(r["Weight Unit"].strip().lower())
+        if not unit:
+            raise ValueError(f"Unsupported weight unit {r['Weight Unit']!r} at {r['Time']}")
+        data = {k: (v.strip() if k in ("Body Type", "Note") else _num(v))
+                for k, v in r.items() if k and k not in ("Time", "Weight Unit")}
+        conn.execute(
+            """INSERT INTO scale_measurement (measured_at, day, unit, data, file_sha256, imported_at)
+               VALUES (?, ?, ?, ?, ?, ?)
+               ON CONFLICT (measured_at) DO UPDATE SET day = excluded.day, unit = excluded.unit,
+                   data = excluded.data, file_sha256 = excluded.file_sha256, imported_at = excluded.imported_at""",
+            (at.isoformat(), at.date().isoformat(), unit, json.dumps(data), sha, now),
+        )
+        days.append(at.date().isoformat())
+    return len(days), min(days, default=None), max(days, default=None)
+
+
 IMPORTERS = [
     Importer("cronometer", "daily_summary", _is_cronometer_daily, _load_cronometer_daily),
+    Importer("scale", "body_composition", _is_scale, _load_scale),
 ]
 
 
@@ -84,7 +124,7 @@ def import_file(conn: sqlite3.Connection, path: Path) -> dict:
     if not imp:
         raise UnrecognizedFile(
             f"Don't recognise {path.name} (columns start: {', '.join(header[:5])}). "
-            "Supported: Cronometer daily nutrition export."
+            "Supported: Cronometer daily nutrition export, smart-scale BodyFatScale export."
         )
     rows = list(reader)
 

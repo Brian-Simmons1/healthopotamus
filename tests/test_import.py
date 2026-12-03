@@ -53,3 +53,29 @@ def test_unrecognized_file(conn, tmp_path):
     f.write_text("a,b\n1,2\n", encoding="utf-8")
     with pytest.raises(files.UnrecognizedFile):
         files.import_file(conn, f)
+
+
+def test_scale_import_first_weigh_in_per_day(conn):
+    r = files.import_file(conn, FIX / "scale_bodyfat.csv")
+    assert r["source"] == "scale" and r["rows"] == 3
+    assert (r["first_day"], r["last_day"]) == ("2026-11-01", "2026-11-02")
+    # day-month-year parsed correctly; morning reading wins over the evening one
+    d = conn.execute("SELECT * FROM body_day WHERE day = '2026-11-02'").fetchone()
+    assert d["measured_at"] == "2026-11-02T06:30:00" and d["weigh_ins"] == 2
+    assert d["weight_lb"] == 180.0 and d["weight_kg"] == 81.65
+    assert d["body_fat_pct"] == 19.8 and d["lean_mass_lb"] == 144.4
+    assert d["body_type"] == "Average"                     # trailing space trimmed
+    row = conn.execute("SELECT weight_lb, body_fat_pct FROM daily WHERE day = '2026-11-01'").fetchone()
+    assert tuple(row) == (181.0, 20.1)
+    # re-import is idempotent
+    files.import_file(conn, FIX / "scale_bodyfat.csv")
+    assert conn.execute("SELECT COUNT(*) FROM scale_measurement").fetchone()[0] == 3
+
+
+def test_scale_rejects_unknown_unit(conn, tmp_path):
+    f = tmp_path / "BodyFatScale.csv"
+    text = (FIX / "scale_bodyfat.csv").read_text(encoding="utf-8").replace(",lb,", ",st,", 1)
+    f.write_text(text, encoding="utf-8")
+    with pytest.raises(ValueError, match="unit"):
+        files.import_file(conn, f)
+    assert conn.execute("SELECT COUNT(*) FROM scale_measurement").fetchone()[0] == 0   # all or nothing

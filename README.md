@@ -8,7 +8,7 @@
 | **Jefit** | ✅ working | Open Training API (personal access token, needs Elite), scheduled sync |
 | **Cronometer** | ✅ working | Daily nutrition CSV export, `healthopotamus import` |
 | **MyFitnessPal** | 🚧 planned | Premium CSV export (website → emailed zip) |
-| Smart scale (weight, body composition) | 🚧 planned | Export file |
+| Smart scale (weight, body composition) | ✅ working | Fitdays-style `BodyFatScale…csv` export (e.g. 1byone), `healthopotamus import` |
 | MCP server for Claude | 🚧 next | Read-only queries over the database |
 
 ## Privacy
@@ -61,6 +61,7 @@ Weights are stored in pounds, as Jefit sends them; the views add kg. One-arm and
 
 ```bash
 healthopotamus import dailysummary.csv      # Cronometer "Daily Nutrition" export
+healthopotamus import BodyFatScale*.csv     # smart-scale export (weight + body composition)
 ```
 
 The file type is detected from its columns. Importing a newer export replaces the same days instead of duplicating them, and the original file is kept in your data directory.
@@ -79,10 +80,12 @@ healthopotamus sql "SELECT strftime('%Y-%m', day) month, ROUND(AVG(avg_hrv_ms),1
 
 | View | One row per | Highlights |
 |---|---|---|
-| `daily` | day | Everything merged: recovery (Oura), training (Jefit), nutrition |
+| `daily` | day | Everything merged: recovery (Oura), training (Jefit), nutrition, body |
 | `jefit_workout` | workout | category, routine day, duration, working sets, volume |
 | `jefit_set` | set | exercise, body part, set type, weight (lb/kg), reps, cardio duration/distance |
 | `nutrition_day` | day | calories, macros, fiber, sodium, caffeine, alcohol |
+| `body_measurement` | weigh-in | weight (lb/kg), body fat %, lean and muscle mass, visceral fat, water, BMR |
+| `body_day` | day | the day's first weigh-in (usually the morning one) |
 | `oura_daily` | day | sleep, readiness and activity scores, sleep stages, HRV, resting HR, steps, temperature |
 | `oura_sleep_period` | sleep period | main sleep, naps and rests |
 | `oura_main_sleep` | day | the night's main sleep |
