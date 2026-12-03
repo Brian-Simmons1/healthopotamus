@@ -61,7 +61,7 @@ def cmd_status(args) -> int:
             "SELECT endpoint, COUNT(*) n, MIN(day) first, MAX(day) last "
             "FROM oura_document GROUP BY endpoint ORDER BY endpoint"
         ):
-            print(f"  {r['endpoint']:<26} {r['n']:>6}  {r['first']} → {r['last']}")
+            print(f"  {r['endpoint']:<26} {r['n']:>6}  {r["first"]} -> {r["last"]}")
     return 0
 
 
