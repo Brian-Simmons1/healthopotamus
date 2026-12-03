@@ -21,3 +21,8 @@ endpoints = [
   "daily_stress", "daily_spo2", "daily_resilience",
   "daily_cardiovascular_age", "vO2_max", "workout", "session", "enhanced_tag",
 ]
+
+[jefit]
+# Personal access token from https://www.jefit.com/my-jefit/settings/api-tokens
+# Choose "Read-only": this app never writes to Jefit. Requires a Jefit Elite subscription.
+token = ""                    # or set the JEFIT_TOKEN environment variable instead

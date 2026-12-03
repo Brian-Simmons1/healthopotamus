@@ -74,8 +74,16 @@ class OuraConfig:
 
 
 @dataclass
+class JefitConfig:
+    # Personal access token from https://www.jefit.com/my-jefit/settings/api-tokens
+    # (Read-only is enough; requires Jefit Elite). JEFIT_TOKEN env var overrides.
+    token: str = ""
+
+
+@dataclass
 class Config:
     oura: OuraConfig
+    jefit: JefitConfig = field(default_factory=JefitConfig)
 
 
 def load_config(path: Path | None = None) -> Config:
@@ -86,7 +94,10 @@ def load_config(path: Path | None = None) -> Config:
     # Environment variables win, so secrets can be kept out of the config file entirely.
     oura.client_id = os.environ.get("OURA_CLIENT_ID", oura.client_id)
     oura.client_secret = os.environ.get("OURA_CLIENT_SECRET", oura.client_secret)
-    return Config(oura=oura)
+    j = raw.get("jefit", {})
+    jefit = JefitConfig(**{k: v for k, v in j.items() if k in JefitConfig.__dataclass_fields__})
+    jefit.token = os.environ.get("JEFIT_TOKEN", jefit.token)
+    return Config(oura=oura, jefit=jefit)
 
 
 # --- small secret-file helpers -------------------------------------------------------
