@@ -13,6 +13,7 @@ def cmd_init(args) -> int:
     cfg = settings.ensure_data_dir()
     with db.connect() as conn:
         applied = db.migrate(conn)
+        settings.apply_db_settings(conn, settings.load_config())
     print(f"Data directory: {settings.data_dir()}")
     print(f"Config:         {cfg}")
     print(f"Database:       {settings.db_path()}" + (f"  (applied {', '.join(applied)})" if applied else ""))
@@ -44,6 +45,7 @@ def cmd_sync(args) -> int:
     failed = []
     with db.connect() as conn:
         db.migrate(conn)
+        settings.apply_db_settings(conn, settings.load_config())
         for name in sources:
             print(f"Syncing {name}" + (" (full)" if args.full else "") + " ...")
             try:
@@ -65,6 +67,7 @@ def cmd_import(args) -> int:
     status = 0
     with db.connect() as conn:
         db.migrate(conn)
+        settings.apply_db_settings(conn, settings.load_config())
         for f in args.files:
             try:
                 r = files.import_file(conn, Path(f))

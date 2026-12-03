@@ -85,9 +85,16 @@ class JefitConfig:
 
 
 @dataclass
+class NutritionConfig:
+    # Days with less than this logged count as partly logged (nutrition blanked in `daily`).
+    min_logged_kcal: float = 1000
+
+
+@dataclass
 class Config:
     oura: OuraConfig
     jefit: JefitConfig = field(default_factory=JefitConfig)
+    nutrition: NutritionConfig = field(default_factory=NutritionConfig)
 
 
 def load_config(path: Path | None = None) -> Config:
@@ -101,7 +108,17 @@ def load_config(path: Path | None = None) -> Config:
     j = raw.get("jefit", {})
     jefit = JefitConfig(**{k: v for k, v in j.items() if k in JefitConfig.__dataclass_fields__})
     jefit.token = os.environ.get("JEFIT_TOKEN", jefit.token)
-    return Config(oura=oura, jefit=jefit)
+    n = raw.get("nutrition", {})
+    nutrition = NutritionConfig(**{k: v for k, v in n.items() if k in NutritionConfig.__dataclass_fields__})
+    return Config(oura=oura, jefit=jefit, nutrition=nutrition)
+
+
+def apply_db_settings(conn, cfg: "Config") -> None:
+    """Copy config values that SQL views depend on into the app_setting table."""
+    conn.execute("INSERT INTO app_setting (key, value) VALUES ('min_logged_kcal', ?) "
+                 "ON CONFLICT (key) DO UPDATE SET value = excluded.value",
+                 (str(float(cfg.nutrition.min_logged_kcal)),))
+    conn.commit()
 
 
 # --- small secret-file helpers -------------------------------------------------------

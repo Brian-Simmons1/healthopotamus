@@ -9,7 +9,7 @@
 | **Cronometer** | ✅ working | Daily nutrition CSV export, `healthopotamus import` |
 | **MyFitnessPal** | 🚧 planned | Premium CSV export (website → emailed zip) |
 | Smart scale (weight, body composition) | ✅ working | Fitdays-style `BodyFatScale…csv` export (e.g. 1byone), `healthopotamus import` |
-| MCP server for Claude | 🚧 next | Read-only queries over the database |
+| MCP server for Claude | ✅ working | Read-only tools for Claude Code / Claude Desktop |
 
 ## Privacy
 
@@ -90,6 +90,39 @@ healthopotamus sql "SELECT strftime('%Y-%m', day) month, ROUND(AVG(avg_hrv_ms),1
 | `oura_sleep_period` | sleep period | main sleep, naps and rests |
 | `oura_main_sleep` | day | the night's main sleep |
 | `oura_workout` | workout | Oura-detected or logged workouts |
+
+## Ask Claude (MCP server)
+
+Healthopotamus includes an [MCP](https://modelcontextprotocol.io) server, so Claude can answer questions about your data directly. For example: *"Does my protein intake relate to next-day readiness?"* or *"How has my squat progressed since June?"*
+
+```bash
+pip install -e ".[mcp]"
+claude mcp add --scope user healthopotamus -- /path/to/.venv/bin/healthopotamus-mcp     # Claude Code
+```
+
+For Claude Desktop, add this to `claude_desktop_config.json` and restart the app:
+
+```json
+{ "mcpServers": { "healthopotamus": { "command": "/path/to/.venv/bin/healthopotamus-mcp" } } }
+```
+
+On Windows the command is `.venv\Scripts\healthopotamus-mcp.exe`. The Microsoft Store build of Claude Desktop keeps its config under `%LOCALAPPDATA%\Packages\Claude_*\LocalCache\Roaming\Claude\`.
+
+| Tool | What it answers |
+|---|---|
+| `describe_data` | What data exists: sources, date ranges, metrics, rules |
+| `daily_summary` | Day-by-day rows for a date range |
+| `trend` | One metric averaged per day, week, month or year |
+| `compare` | How two metrics relate, optionally with a lag of N days (correlation, plus averages by thirds) |
+| `workouts` | Workouts with category, duration, sets, volume and exercises |
+| `exercise_progress` | Top weight, estimated 1-rep max and volume per period for an exercise |
+| `run_sql` | Any read-only query (single statement, 1000 rows, 5 s) |
+
+**Read-only by construction:** the server opens the database in SQLite's read-only mode with `query_only`, and never calls Oura or Jefit.
+
+**Privacy:** your data stays on your machine, but whatever a tool returns becomes part of your Claude conversation and is sent to Anthropic like anything else you share with Claude.
+
+**Partly logged food days:** days with less than `min_logged_kcal` (default 1000, set in `[nutrition]` in `config.toml`) have their nutrition columns blanked in `daily` and `nutrition_partial = 1`, so a half-logged day doesn't look like a fast. The raw numbers stay in `nutrition_day`.
 
 ## Schedule it
 

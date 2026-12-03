@@ -22,6 +22,11 @@ endpoints = [
   "daily_cardiovascular_age", "vO2_max", "workout", "session", "enhanced_tag",
 ]
 
+[nutrition]
+# Days with less food logged than this count as partly logged: the `daily` view blanks their
+# nutrition columns (raw numbers stay in nutrition_day) so they don't skew comparisons.
+min_logged_kcal = 1000
+
 [jefit]
 # Personal access token from https://www.jefit.com/my-jefit/settings/api-tokens
 # Choose "Read-only": this app never writes to Jefit. Requires a Jefit Elite subscription.
