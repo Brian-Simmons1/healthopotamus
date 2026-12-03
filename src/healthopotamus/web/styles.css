@@ -179,7 +179,7 @@ code { font: 0.9em var(--mono); background: var(--wash); padding: 1px 5px; borde
 .empty { color: var(--ink-2); font-size: 14px; padding: 24px 0; }
 
 /* chart ink */
-.axis text, .tick text { fill: var(--ink-2); font: 11px var(--ui); font-variant-numeric: tabular-nums; }
+text.tick, .axis text { fill: var(--ink-2); font: 11px var(--ui); font-variant-numeric: tabular-nums; }
 .gridline { stroke: var(--grid); stroke-width: 1; }
 .baseline { stroke: var(--axis); stroke-width: 1; }
 .raw-dots { opacity: 0.42; }

@@ -398,7 +398,7 @@ function renderTraining(idx) {
       "aria-label": `Workout calendar for the last ${weeks} weeks. Use the table below for every day.` }, cal);
     const endDow = (new Date(lastDay).getUTCDay() + 6) % 7; // Monday = 0
     const firstMonday = lastDay - endDow * DAY - (weeks - 1) * 7 * DAY;
-    ["Mon", "Wed", "Fri"].forEach((lbl, k) => svgEl("text", { class: "tick", x: 0, y: top + (k * 2) * (cell + gap) + cell - 2 }, svg, lbl));
+    ["Mon", "Wed", "Fri"].forEach((lbl, k) => svgEl("text", { class: "tick", x: 0, y: top + (k * 2) * (cell + gap) + cell / 2 + 4 }, svg, lbl));
     let lastMonth = -1;
     const g = svgEl("g", { class: "month" }, svg);
     for (let w = 0; w < weeks; w++) {
