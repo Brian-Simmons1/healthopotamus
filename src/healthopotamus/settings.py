@@ -78,6 +78,10 @@ class JefitConfig:
     # Personal access token from https://www.jefit.com/my-jefit/settings/api-tokens
     # (Read-only is enough; requires Jefit Elite). JEFIT_TOKEN env var overrides.
     token: str = ""
+    backfill_start: str = "2010-01-01"
+    overlap_days: int = 7
+    # Routine day name -> category, for names the keyword rules get wrong.
+    categories: dict[str, str] = field(default_factory=dict)
 
 
 @dataclass

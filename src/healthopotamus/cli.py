@@ -29,20 +29,33 @@ def cmd_oura_login(args) -> int:
 
 
 def cmd_sync(args) -> int:
-    from healthopotamus.sources import oura
+    from healthopotamus.sources import jefit, oura, oura_auth
     settings.ensure_data_dir()
     cfg = settings.load_config()
-    sources = args.sources or ["oura"]
-    unknown = set(sources) - {"oura"}
+    available = {"oura": bool(cfg.oura.client_id), "jefit": bool(cfg.jefit.token)}
+    sources = args.sources or [name for name, on in available.items() if on]
+    unknown = set(sources) - set(available)
     if unknown:
-        print(f"Unknown source(s): {', '.join(sorted(unknown))}. Available: oura", file=sys.stderr)
+        print(f"Unknown source(s): {', '.join(sorted(unknown))}. Available: {', '.join(available)}", file=sys.stderr)
         return 2
+    if not sources:
+        print("No sources configured. Fill in [oura] and/or [jefit] in", settings.config_path(), file=sys.stderr)
+        return 1
+    failed = []
     with db.connect() as conn:
         db.migrate(conn)
-        if "oura" in sources:
-            print("Syncing Oura" + (" (full)" if args.full else "") + " ...")
-            oura.sync(conn, cfg.oura, full=args.full)
-    return 0
+        for name in sources:
+            print(f"Syncing {name}" + (" (full)" if args.full else "") + " ...")
+            try:
+                if name == "oura":
+                    oura.sync(conn, cfg.oura, full=args.full)
+                else:
+                    jefit.sync(conn, cfg.jefit, full=args.full)
+            except (oura.OuraApiError, oura_auth.OuraAuthError, jefit.JefitApiError) as e:
+                # One source failing shouldn't stop the others.
+                print(f"error: {e}", file=sys.stderr)
+                failed.append(name)
+    return 1 if failed else 0
 
 
 def cmd_import(args) -> int:
@@ -81,6 +94,9 @@ def cmd_status(args) -> int:
             "FROM oura_document GROUP BY endpoint ORDER BY endpoint"
         ):
             print(f"  {r['endpoint']:<26} {r['n']:>6}  {r['first']} -> {r['last']}")
+        print("\nJefit workouts:")
+        r = conn.execute("SELECT COUNT(*) n, MIN(day) first, MAX(day) last FROM jefit_session").fetchone()
+        print(f"  {'sessions':<26} {r['n']:>6}  {r['first']} -> {r['last']}")
         print("\nImported files:")
         for r in conn.execute(
             "SELECT source, kind, original_name, rows, first_day, last_day, imported_at "
@@ -133,7 +149,7 @@ def build_parser() -> argparse.ArgumentParser:
     pl.set_defaults(func=cmd_oura_login)
 
     ps = sub.add_parser("sync", help="pull new data from API sources")
-    ps.add_argument("sources", nargs="*", metavar="SOURCE", help="oura (default: all)")
+    ps.add_argument("sources", nargs="*", metavar="SOURCE", help="oura, jefit (default: every configured source)")
     ps.add_argument("--full", action="store_true", help="re-fetch all history, not just recent days")
     ps.set_defaults(func=cmd_sync)
 
@@ -159,7 +175,8 @@ def main(argv: list[str] | None = None) -> int:
     except Exception as e:  # show a clean message for expected failures
         from healthopotamus.sources.oura import OuraApiError
         from healthopotamus.sources.oura_auth import OuraAuthError
-        if isinstance(e, (OuraApiError, OuraAuthError)):
+        from healthopotamus.sources.jefit import JefitApiError
+        if isinstance(e, (OuraApiError, OuraAuthError, JefitApiError)):
             print(f"error: {e}", file=sys.stderr)
             return 1
         raise

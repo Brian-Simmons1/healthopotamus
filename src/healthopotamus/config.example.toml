@@ -26,3 +26,13 @@ endpoints = [
 # Personal access token from https://www.jefit.com/my-jefit/settings/api-tokens
 # Choose "Read-only": this app never writes to Jefit. Requires a Jefit Elite subscription.
 token = ""                    # or set the JEFIT_TOKEN environment variable instead
+
+# First day to fetch when the database is empty, and how many recent days each sync re-fetches.
+backfill_start = "2010-01-01"
+overlap_days = 7
+
+# Each workout gets a category: push | pull | legs | upper | lower | full_body | mixed | cardio | other.
+# It comes from the routine day's name ("Push", "Leg day", ...), or, for workouts not tied to a
+# routine day, from the body parts you trained. Override any day name here:
+[jefit.categories]
+# "Arms & Abs" = "upper"
