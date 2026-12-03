@@ -62,3 +62,17 @@ def test_export_site(demo_db, tmp_path):
     for rel in web.STATIC + [web.API_PATH]:
         assert (out / rel).exists(), rel
     assert json.loads((out / web.API_PATH).read_text(encoding="utf-8"))["meta"]["dataset"] == "demo"
+
+
+def test_export_site_options(demo_db, tmp_path):
+    out = web.export_site(tmp_path / "site", base_path="/healthopotamus", page_url="https://example.com/healthopotamus/",
+                          image_url="https://example.com/x.png", back_link="https://example.com/projects",
+                          back_label='Back to <example>')
+    html = (out / "index.html").read_text(encoding="utf-8")
+    assert '<base href="/healthopotamus/">' in html
+    assert '<link rel="canonical" href="https://example.com/healthopotamus/">' in html
+    assert 'og:image" content="https://example.com/x.png"' in html
+    assert '<a class="back-link" href="https://example.com/projects">Back to &lt;example&gt;</a>' in html
+    assert "export:" not in html                                       # markers all replaced
+    plain = (web.export_site(tmp_path / "plain") / "index.html").read_text(encoding="utf-8")
+    assert "<base" not in plain and "back-link" not in plain and "export:" not in plain

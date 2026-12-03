@@ -8,6 +8,7 @@ and serves a fixed allowlist of bundled files plus `api/dashboard.json`. It list
 from __future__ import annotations
 
 import json
+from html import escape
 import mimetypes
 import shutil
 from http import HTTPStatus
@@ -90,8 +91,16 @@ def serve(host: str = "127.0.0.1", port: int = 8787) -> None:
         httpd.server_close()
 
 
-def export_site(out_dir: Path) -> Path:
-    """Write a self-contained static copy (HTML, assets, data) to out_dir."""
+def export_site(out_dir: Path, *, base_path: str | None = None, page_url: str | None = None,
+                image_url: str | None = None, back_link: str | None = None, back_label: str | None = None) -> Path:
+    """Write a self-contained static copy (HTML, assets, data) to out_dir.
+
+    base_path   e.g. "/healthopotamus/": adds <base href> so relative assets and data resolve
+                even when the host serves the page without a trailing slash.
+    page_url    public URL of the page: canonical link and social-preview tags.
+    image_url   social-preview image.
+    back_link   adds a link in the header back to the hosting site (back_label is its text).
+    """
     out_dir.mkdir(parents=True, exist_ok=True)
     root = _web_root()
     for rel in STATIC:
@@ -99,6 +108,27 @@ def export_site(out_dir: Path) -> Path:
         dest.parent.mkdir(parents=True, exist_ok=True)
         with resources.as_file(root.joinpath(rel)) as src:
             shutil.copyfile(src, dest)
+
+    head, back = [], ""
+    if base_path:
+        head.append(f'<base href="{escape(base_path.rstrip("/") + "/", quote=True)}">')
+    if page_url:
+        u = escape(page_url, quote=True)
+        head += [f'<link rel="canonical" href="{u}">', '<meta property="og:type" content="website">',
+                 '<meta property="og:title" content="Healthopotamus: one dashboard for sleep, training, food and weight">',
+                 '<meta property="og:description" content="An open-source, self-hosted health dashboard. '
+                 'This demo runs on made-up data.">', f'<meta property="og:url" content="{u}">']
+    if image_url:
+        i = escape(image_url, quote=True)
+        head += [f'<meta property="og:image" content="{i}">', '<meta name="twitter:card" content="summary_large_image">',
+                 f'<meta name="twitter:image" content="{i}">']
+    if back_link:
+        back = (f'<a class="back-link" href="{escape(back_link, quote=True)}">'
+                f'{escape(back_label or "Back")}</a>')
+    index = out_dir / "index.html"
+    html = index.read_text(encoding="utf-8")
+    html = html.replace("<!-- export:head -->", "\n  ".join(head)).replace("<!-- export:backlink -->", back)
+    index.write_text(html, encoding="utf-8")
     api = out_dir / API_PATH
     api.parent.mkdir(parents=True, exist_ok=True)
     api.write_bytes(_payload_bytes())

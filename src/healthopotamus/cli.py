@@ -137,7 +137,8 @@ def cmd_serve(args) -> int:
 def cmd_export_site(args) -> int:
     from pathlib import Path
     from healthopotamus import web
-    out = web.export_site(Path(args.out))
+    out = web.export_site(Path(args.out), base_path=args.base_path, page_url=args.page_url,
+                          image_url=args.image_url, back_link=args.back_link, back_label=args.back_label)
     print(f"Static dashboard written to {out}")
     print("It contains your data. Publish only a demo build (see `healthopotamus demo`).")
     return 0
@@ -241,6 +242,11 @@ def build_parser() -> argparse.ArgumentParser:
 
     px = sub.add_parser("export-site", help="write the dashboard and its data as a static site")
     px.add_argument("out", metavar="DIR")
+    px.add_argument("--base-path", help='URL path the site is hosted under, e.g. "/healthopotamus/"')
+    px.add_argument("--page-url", help="public URL of the page (canonical + social preview)")
+    px.add_argument("--image-url", help="social preview image URL")
+    px.add_argument("--back-link", help="add a header link back to the hosting site")
+    px.add_argument("--back-label", default="Back", help="text for --back-link")
     px.set_defaults(func=cmd_export_site)
 
     sub.add_parser("status", help="show what's in the database").set_defaults(func=cmd_status)

@@ -92,6 +92,9 @@ code { font: 0.9em var(--mono); background: var(--wash); padding: 1px 5px; borde
 .hippo-water { fill: none; stroke: var(--water); stroke-width: 3; stroke-linecap: round; }
 .hippo-water.faint { opacity: 0.45; }
 .brand-name { font: 650 20px/1 var(--display); letter-spacing: -0.01em; }
+.masthead-actions { display: flex; align-items: center; gap: 14px; }
+.back-link { font-size: 14px; color: var(--ink-2); }
+.back-link:hover { color: var(--ink); }
 .theme-toggle {
   font: 13px var(--ui); color: var(--ink-2); background: none; cursor: pointer;
   border: 1px solid var(--hairline); border-radius: 999px; padding: 6px 12px;
