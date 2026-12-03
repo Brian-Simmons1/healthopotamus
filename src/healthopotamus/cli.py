@@ -1,4 +1,4 @@
-"""Command line: healthopotamus init | oura login | sync | import | status | sql."""
+"""Command line: healthopotamus init | oura login | sync | import | demo | status | sql."""
 
 from __future__ import annotations
 
@@ -106,6 +106,25 @@ def cmd_import(args) -> int:
     return status
 
 
+def cmd_demo(args) -> int:
+    from datetime import date
+    from healthopotamus import demo
+    settings.ensure_data_dir()
+    with db.connect() as conn:
+        db.migrate(conn)
+        settings.apply_db_settings(conn, settings.load_config())
+        try:
+            counts = demo.generate(conn, end=date.fromisoformat(args.end) if args.end else None,
+                                   days=args.days, seed=args.seed)
+        except demo.DemoRefused as e:
+            print(f"error: {e}", file=sys.stderr)
+            return 1
+    print(f"Demo data written to {settings.db_path()}")
+    print(f"  {counts['days']} days, {counts['workouts']} workouts, {counts['food_days']} food-log days, "
+          f"{counts['weigh_ins']} weigh-ins. All synthetic.")
+    return 0
+
+
 def cmd_status(args) -> int:
     if not settings.db_path().exists():
         print("No database yet. Run: healthopotamus init")
@@ -166,6 +185,8 @@ def _fmt(v) -> str:
 
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="healthopotamus", description=__doc__)
+    p.add_argument("--data-dir", metavar="DIR",
+                   help="use this data directory instead of the default (same as HEALTHOPOTAMUS_DATA_DIR)")
     sub = p.add_subparsers(dest="cmd", required=True)
 
     sub.add_parser("init", help="create the data directory, config and database").set_defaults(func=cmd_init)
@@ -188,6 +209,13 @@ def build_parser() -> argparse.ArgumentParser:
     pi.add_argument("files", nargs="+")
     pi.set_defaults(func=cmd_import)
 
+    pd = sub.add_parser("demo", help="fill a SEPARATE data dir with realistic synthetic data "
+                                     "(use with --data-dir; refuses to touch real data)")
+    pd.add_argument("--days", type=int, default=730)
+    pd.add_argument("--end", metavar="YYYY-MM-DD", help="last day of the demo (default: today)")
+    pd.add_argument("--seed", type=int, default=42)
+    pd.set_defaults(func=cmd_demo)
+
     sub.add_parser("status", help="show what's in the database").set_defaults(func=cmd_status)
 
     pq = sub.add_parser("sql", help="run a read-only SQL query")
@@ -199,6 +227,9 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+    if args.data_dir:
+        import os
+        os.environ["HEALTHOPOTAMUS_DATA_DIR"] = args.data_dir
     try:
         return args.func(args)
     except KeyboardInterrupt:
