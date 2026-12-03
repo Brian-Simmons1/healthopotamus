@@ -49,7 +49,7 @@ Every chart works with the keyboard and has a table view. It follows your light 
 Requires Python 3.11 or newer. Ingest and storage use only the standard library.
 
 ```bash
-git clone <this repo> && cd healthopotamus
+git clone https://github.com/Brian-Simmons1/healthopotamus && cd healthopotamus
 python -m venv .venv
 .venv/Scripts/activate      # Windows;  source .venv/bin/activate  elsewhere
 pip install -e .
