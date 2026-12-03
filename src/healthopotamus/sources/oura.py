@@ -122,9 +122,15 @@ def sync(conn: sqlite3.Connection, cfg: OuraConfig, client: OuraClient | None = 
 
 def _sync_endpoint(conn, client: OuraClient, cfg: OuraConfig, endpoint: str, *,
                    full: bool, today: date) -> dict:
-    latest = None if full else conn.execute(
-        "SELECT MAX(day) FROM oura_document WHERE endpoint = ?", (endpoint,)
-    ).fetchone()[0]
+    latest = None
+    if not full:
+        # Prefer the recorded cursor; fall back to the newest stored doc (pre-0002 databases).
+        latest = conn.execute(
+            "SELECT synced_through FROM sync_state WHERE source = 'oura' AND key = ?", (endpoint,)
+        ).fetchone()
+        latest = latest[0] if latest else conn.execute(
+            "SELECT MAX(day) FROM oura_document WHERE endpoint = ?", (endpoint,)
+        ).fetchone()[0]
     if latest:
         start = date.fromisoformat(latest) - timedelta(days=cfg.overlap_days)
     else:
@@ -157,4 +163,11 @@ def _sync_endpoint(conn, client: OuraClient, cfg: OuraConfig, endpoint: str, *,
         conn.commit()
         ws = we + timedelta(days=1)
 
+    conn.execute(
+        """INSERT INTO sync_state (source, key, synced_through, updated_at) VALUES ('oura', ?, ?, ?)
+           ON CONFLICT (source, key) DO UPDATE SET
+               synced_through = excluded.synced_through, updated_at = excluded.updated_at""",
+        (endpoint, end.isoformat(), db.now_utc()),
+    )
+    conn.commit()
     return {"from": start.isoformat(), "upserted": upserted, "pruned": pruned}

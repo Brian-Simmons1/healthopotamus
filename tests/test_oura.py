@@ -81,14 +81,21 @@ def test_incremental_resync_prunes_deleted_docs_only_inside_window(conn):
     oura.sync(conn, c, client(FakeOura(docs)), today=date(2026, 11, 22), log=lambda m: None)
     assert conn.execute("SELECT COUNT(*) FROM oura_document").fetchone()[0] == 3
 
-    # User deletes the 11-21 sleep in the app; next sync only looks back from 11-18.
+    # User deletes the 11-21 sleep in the app; next sync looks back 3 days from the 11-22 cursor.
     docs["sleep"] = [d for d in docs["sleep"] if d["id"] != "gone"]
     fake = FakeOura(docs)
     s = oura.sync(conn, c, client(fake), today=date(2026, 11, 22), log=lambda m: None)
 
     ids = {r[0] for r in conn.execute("SELECT id FROM oura_document")}
     assert ids == {"old", "keep"}
-    assert s["sleep"] == {"from": "2026-11-18", "upserted": 1, "pruned": 1}
+    assert s["sleep"] == {"from": "2026-11-19", "upserted": 1, "pruned": 1}
+
+
+def test_empty_endpoint_is_not_rebackfilled_every_sync(conn):
+    c = cfg(endpoints=["vO2_max"], overlap_days=7)
+    oura.sync(conn, c, client(FakeOura({"vO2_max": []})), today=date(2026, 11, 30), log=lambda m: None)
+    s = oura.sync(conn, c, client(FakeOura({"vO2_max": []})), today=date(2026, 12, 2), log=lambda m: None)
+    assert s["vO2_max"]["from"] == "2026-11-23"
 
 
 def test_missing_scope_is_skipped_not_fatal(conn):
