@@ -10,8 +10,32 @@
 | **MyFitnessPal** | 🚧 planned | Premium CSV export (website → emailed zip) |
 | Smart scale (weight, body composition) | ✅ working | Fitdays-style `BodyFatScale…csv` export (e.g. 1byone), `healthopotamus import` |
 | MCP server for Claude | ✅ working | Read-only tools for Claude Code / Claude Desktop |
+| Dashboard | ✅ working | `healthopotamus serve`, or a static demo with `export-site` |
 
-## Privacy
+## Try it without any accounts
+
+```bash
+healthopotamus --data-dir ./demo-data demo     # two years of a realistic, entirely made-up person
+healthopotamus --data-dir ./demo-data serve    # open http://localhost:8787
+```
+
+The demo always goes into its own data folder. It refuses to write into a database that holds real data.
+
+## Dashboard
+
+`healthopotamus serve` opens a read-only dashboard for your data at <http://localhost:8787>. It shows:
+
+- a written morning brief: readiness, HRV against your 30-day normal, last night's sleep and yesterday's training
+- trends for sleep, HRV, resting heart rate, steps, calories, protein, weight and body fat (daily values and a 7-day average)
+- a training calendar, weekly volume, and strength progress (estimated 1-rep max) for your most-trained lifts
+- **What moves your recovery**: how protein, alcohol, sleep, calories and training relate to the next morning, for whatever date range you pick
+- where each source's data comes from and when it was last updated
+
+Every chart works with the keyboard and has a table view. It follows your light or dark setting. It uses no external fonts, scripts or trackers.
+
+`healthopotamus export-site DIR` writes the dashboard and its data as a static site (for example, a public demo built from `demo` data). **A site exported from your own data contains your health data;** publish only demo builds.
+
+
 
 - Your data stays on your machine. The only network calls go to the official APIs of the sources you turn on (currently `api.ouraring.com`).
 - The database, tokens, config and raw exports live in a **data directory outside this repo**, so nothing personal can be committed by mistake:

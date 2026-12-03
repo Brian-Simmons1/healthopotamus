@@ -1,4 +1,4 @@
-"""Command line: healthopotamus init | oura login | sync | import | demo | status | sql."""
+"""Command line: healthopotamus init | oura login | sync | import | demo | serve | export-site | status | sql."""
 
 from __future__ import annotations
 
@@ -125,6 +125,24 @@ def cmd_demo(args) -> int:
     return 0
 
 
+def cmd_serve(args) -> int:
+    from healthopotamus import web
+    if not settings.db_path().exists():
+        print(f"No database at {settings.db_path()}. Run `healthopotamus init` (or `demo`) first.", file=sys.stderr)
+        return 1
+    web.serve(args.host, args.port)
+    return 0
+
+
+def cmd_export_site(args) -> int:
+    from pathlib import Path
+    from healthopotamus import web
+    out = web.export_site(Path(args.out))
+    print(f"Static dashboard written to {out}")
+    print("It contains your data. Publish only a demo build (see `healthopotamus demo`).")
+    return 0
+
+
 def cmd_status(args) -> int:
     if not settings.db_path().exists():
         print("No database yet. Run: healthopotamus init")
@@ -215,6 +233,15 @@ def build_parser() -> argparse.ArgumentParser:
     pd.add_argument("--end", metavar="YYYY-MM-DD", help="last day of the demo (default: today)")
     pd.add_argument("--seed", type=int, default=42)
     pd.set_defaults(func=cmd_demo)
+
+    pw = sub.add_parser("serve", help="open the dashboard in your browser (read-only)")
+    pw.add_argument("--host", default="127.0.0.1", help="default 127.0.0.1 (this computer only)")
+    pw.add_argument("--port", type=int, default=8787)
+    pw.set_defaults(func=cmd_serve)
+
+    px = sub.add_parser("export-site", help="write the dashboard and its data as a static site")
+    px.add_argument("out", metavar="DIR")
+    px.set_defaults(func=cmd_export_site)
 
     sub.add_parser("status", help="show what's in the database").set_defaults(func=cmd_status)
 

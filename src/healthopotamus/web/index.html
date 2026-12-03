@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Healthopotamus</title>
+  <meta name="description" content="Sleep, training, food and weight in one place. Open source and self-hosted.">
+  <link rel="icon" href="hippo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to the dashboard</a>
+
+  <header class="masthead">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 64 64" width="36" height="36" aria-hidden="true">
+        <g class="hippo-body"><ellipse cx="17" cy="15" rx="5" ry="6"/><ellipse cx="47" cy="15" rx="5" ry="6"/>
+          <path d="M12 40c0-12 8-24 20-24s20 12 20 24H12z"/></g>
+        <g class="hippo-eyes"><circle cx="23.5" cy="27" r="3.2"/><circle cx="40.5" cy="27" r="3.2"/>
+          <ellipse cx="25" cy="37" rx="2.6" ry="1.8"/><ellipse cx="39" cy="37" rx="2.6" ry="1.8"/></g>
+        <path class="hippo-water" d="M4 44c5 0 5-3 10-3s5 3 10 3 5-3 10-3 5 3 10 3 5-3 10-3 5 3 6 3"/>
+        <path class="hippo-water faint" d="M10 53c5 0 5-3 10-3s5 3 10 3 5-3 10-3 5 3 10 3 5-3 8-3"/>
+      </svg>
+      <span class="brand-name">Healthopotamus</span>
+    </div>
+    <button type="button" class="theme-toggle" id="theme-toggle" aria-live="polite">Theme: auto</button>
+  </header>
+
+  <aside class="demo-note" id="demo-note" hidden>
+    <p>You're looking at demo data for a made-up person. Nothing here is real.
+      <a href="#sources">Connect your own data</a></p>
+  </aside>
+
+  <main id="main">
+    <section class="brief" aria-labelledby="brief-date">
+      <p class="brief-date" id="brief-date">Loading your data</p>
+      <p class="brief-text" id="brief-text"></p>
+      <dl class="vitals" id="vitals"></dl>
+    </section>
+
+    <nav class="range" aria-label="Date range">
+      <span class="range-label" id="range-label">Showing</span>
+      <div class="range-options" role="radiogroup" aria-labelledby="range-label" id="range-options">
+        <button type="button" role="radio" data-days="30">30 days</button>
+        <button type="button" role="radio" data-days="90">90 days</button>
+        <button type="button" role="radio" data-days="365">1 year</button>
+        <button type="button" role="radio" data-days="0">Everything</button>
+      </div>
+      <span class="range-span" id="range-span"></span>
+    </nav>
+
+    <section class="block" id="trends" aria-labelledby="trends-h">
+      <header class="block-head">
+        <h2 id="trends-h">Sleep and recovery</h2>
+        <p>Daily values with a 7-day average. Hover or use the arrow keys on a chart to read a day.</p>
+      </header>
+      <div class="grid grid-3" id="trend-grid"></div>
+    </section>
+
+    <section class="block" id="training" aria-labelledby="training-h">
+      <header class="block-head">
+        <h2 id="training-h">Training</h2>
+        <p>Darker days moved more weight. Volume is weight × reps over working sets.</p>
+      </header>
+      <div class="training-top">
+        <figure class="panel calendar-panel">
+          <figcaption class="panel-title">Workout calendar</figcaption>
+          <div id="calendar" class="calendar"></div>
+          <div class="calendar-legend" id="calendar-legend"></div>
+        </figure>
+        <dl class="training-stats" id="training-stats"></dl>
+      </div>
+      <div class="grid grid-2">
+        <figure class="panel" id="weekly-volume"></figure>
+        <figure class="panel" id="exercise-panel">
+          <div class="panel-row">
+            <figcaption class="panel-title" id="exercise-title">Strength progress</figcaption>
+            <label class="select">
+              <span class="visually-hidden">Exercise</span>
+              <select id="exercise-select"></select>
+            </label>
+          </div>
+          <div id="exercise-chart"></div>
+        </figure>
+      </div>
+    </section>
+
+    <section class="block" id="drivers" aria-labelledby="drivers-h">
+      <header class="block-head">
+        <h2 id="drivers-h">What moves your recovery</h2>
+        <p>Each row splits your days into groups and compares the next morning. These are patterns in
+          your data, not proof of cause.</p>
+      </header>
+      <ol class="driver-list" id="driver-list"></ol>
+    </section>
+
+    <section class="block" id="food" aria-labelledby="food-h">
+      <header class="block-head">
+        <h2 id="food-h">Food and body</h2>
+        <p id="food-note">Days logged under the calorie cutoff count as partly logged and are left out.</p>
+      </header>
+      <div class="grid grid-2" id="body-grid"></div>
+    </section>
+
+    <section class="block" id="sources" aria-labelledby="sources-h">
+      <header class="block-head">
+        <h2 id="sources-h">Your data</h2>
+        <p>Everything is stored on your own computer. Nothing is sent anywhere except the official Oura
+          and Jefit APIs, to download your own data.</p>
+      </header>
+      <div class="table-wrap">
+        <table class="sources-table">
+          <thead><tr><th scope="col">Source</th><th scope="col">What it holds</th><th scope="col">Days covered</th>
+            <th scope="col">Last update</th><th scope="col">Status</th></tr></thead>
+          <tbody id="sources-body"></tbody>
+        </table>
+      </div>
+      <div class="onboard" id="onboard">
+        <h3>Connect your own data</h3>
+        <ol class="steps">
+          <li><span>Install it.</span> Clone the repository, then run <code>pip install -e ".[mcp]"</code></li>
+          <li><span>Create your data folder.</span> <code>healthopotamus init</code></li>
+          <li><span>Connect Oura.</span> Register a free app at cloud.ouraring.com, put its ID and secret in
+            <code>config.toml</code>, then run <code>healthopotamus oura login</code></li>
+          <li><span>Connect Jefit (Elite).</span> Create a read-only token on Jefit's API tokens page and add it
+            to <code>config.toml</code></li>
+          <li><span>Pull your history.</span> <code>healthopotamus sync</code></li>
+          <li><span>Add food and scale exports.</span> <code>healthopotamus import dailysummary.csv</code></li>
+          <li><span>Open this dashboard.</span> <code>healthopotamus serve</code></li>
+        </ol>
+      </div>
+    </section>
+  </main>
+
+  <footer class="colophon">
+    <p>Healthopotamus is open source under the MIT license. Built with Python, SQLite and no tracking.</p>
+    <p id="generated"></p>
+  </footer>
+
+  <div class="tooltip" id="tooltip" role="status" aria-live="polite" hidden></div>
+</body>
+</html>

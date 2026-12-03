@@ -24,7 +24,7 @@ healthopotamus-mcp = "healthopotamus.mcp_server:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-healthopotamus = ["migrations/*.sql", "config.example.toml"]
+healthopotamus = ["migrations/*.sql", "config.example.toml", "web/*.html", "web/*.css", "web/*.js", "web/*.svg", "web/fonts/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
