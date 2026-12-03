@@ -1,4 +1,4 @@
-from health_app import db
+from healthopotamus import db
 
 
 def test_migrate_is_idempotent(conn):

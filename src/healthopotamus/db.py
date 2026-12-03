@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 from importlib import resources
 from pathlib import Path
 
-from health_app import settings
+from healthopotamus import settings
 
 
 def connect(path: Path | None = None, *, readonly: bool = False) -> sqlite3.Connection:
@@ -27,7 +27,7 @@ def connect(path: Path | None = None, *, readonly: bool = False) -> sqlite3.Conn
 def migrations() -> list[tuple[int, str, str]]:
     """(version, filename, sql) for every bundled migration, in order."""
     out = []
-    for f in resources.files("health_app").joinpath("migrations").iterdir():
+    for f in resources.files("healthopotamus").joinpath("migrations").iterdir():
         m = re.match(r"(\d+)_.*\.sql$", f.name)
         if m:
             out.append((int(m.group(1)), f.name, f.read_text(encoding="utf-8")))

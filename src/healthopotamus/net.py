@@ -11,7 +11,7 @@ import urllib.parse
 import urllib.request
 from dataclasses import dataclass
 
-from health_app import USER_AGENT
+from healthopotamus import USER_AGENT
 
 
 @dataclass

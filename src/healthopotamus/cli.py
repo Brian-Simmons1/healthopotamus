@@ -1,4 +1,4 @@
-"""Command line: health-app init | oura login | sync | status | sql."""
+"""Command line: healthopotamus init | oura login | sync | status | sql."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ import argparse
 import sqlite3
 import sys
 
-from health_app import db, settings
+from healthopotamus import db, settings
 
 
 def cmd_init(args) -> int:
@@ -20,7 +20,7 @@ def cmd_init(args) -> int:
 
 
 def cmd_oura_login(args) -> int:
-    from health_app.sources import oura_auth
+    from healthopotamus.sources import oura_auth
     settings.ensure_data_dir()
     cfg = settings.load_config().oura
     oura_auth.login(cfg, open_browser=not args.no_browser)
@@ -29,7 +29,7 @@ def cmd_oura_login(args) -> int:
 
 
 def cmd_sync(args) -> int:
-    from health_app.sources import oura
+    from healthopotamus.sources import oura
     settings.ensure_data_dir()
     cfg = settings.load_config()
     sources = args.sources or ["oura"]
@@ -47,7 +47,7 @@ def cmd_sync(args) -> int:
 
 def cmd_status(args) -> int:
     if not settings.db_path().exists():
-        print("No database yet. Run: health-app init")
+        print("No database yet. Run: healthopotamus init")
         return 1
     with db.connect(readonly=True) as conn:
         print(f"Database: {settings.db_path()}\n")
@@ -94,7 +94,7 @@ def _fmt(v) -> str:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(prog="health-app", description=__doc__)
+    p = argparse.ArgumentParser(prog="healthopotamus", description=__doc__)
     sub = p.add_subparsers(dest="cmd", required=True)
 
     sub.add_parser("init", help="create the data directory, config and database").set_defaults(func=cmd_init)
@@ -127,8 +127,8 @@ def main(argv: list[str] | None = None) -> int:
     except KeyboardInterrupt:
         return 130
     except Exception as e:  # show a clean message for expected failures
-        from health_app.sources.oura import OuraApiError
-        from health_app.sources.oura_auth import OuraAuthError
+        from healthopotamus.sources.oura import OuraApiError
+        from healthopotamus.sources.oura_auth import OuraAuthError
         if isinstance(e, (OuraApiError, OuraAuthError)):
             print(f"error: {e}", file=sys.stderr)
             return 1

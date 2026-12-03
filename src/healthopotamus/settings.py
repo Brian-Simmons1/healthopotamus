@@ -3,9 +3,9 @@
 Everything personal (database, tokens, config, raw exports) lives in one data directory
 outside the source tree:
 
-    HEALTH_APP_DATA_DIR            if set
-    %LOCALAPPDATA%\\health-app      on Windows
-    $XDG_DATA_HOME/health-app      elsewhere (default ~/.local/share/health-app)
+    HEALTHOPOTAMUS_DATA_DIR            if set
+    %LOCALAPPDATA%\\healthopotamus      on Windows
+    $XDG_DATA_HOME/healthopotamus      elsewhere (default ~/.local/share/healthopotamus)
 """
 
 from __future__ import annotations
@@ -19,11 +19,11 @@ from dataclasses import dataclass, field
 from importlib import resources
 from pathlib import Path
 
-APP_NAME = "health-app"
+APP_NAME = "healthopotamus"
 
 
 def data_dir() -> Path:
-    if env := os.environ.get("HEALTH_APP_DATA_DIR"):
+    if env := os.environ.get("HEALTHOPOTAMUS_DATA_DIR"):
         return Path(env).expanduser()
     if sys.platform == "win32":
         base = os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local"
@@ -52,7 +52,7 @@ def ensure_data_dir() -> Path:
     _restrict(secrets_dir(), 0o700)
     cfg = config_path()
     if not cfg.exists():
-        example = resources.files("health_app").joinpath("config.example.toml")
+        example = resources.files("healthopotamus").joinpath("config.example.toml")
         with resources.as_file(example) as src:
             shutil.copyfile(src, cfg)
         _restrict(cfg, 0o600)

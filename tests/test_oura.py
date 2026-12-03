@@ -7,9 +7,9 @@ from urllib.parse import parse_qs, urlparse
 
 import pytest
 
-from health_app import net, settings
-from health_app.settings import OuraConfig
-from health_app.sources import oura, oura_auth
+from healthopotamus import net, settings
+from healthopotamus.settings import OuraConfig
+from healthopotamus.sources import oura, oura_auth
 
 
 def sleep_doc(id_, day, type_="long_sleep", total=27000, hrv=55):

@@ -21,8 +21,8 @@ import urllib.parse
 import webbrowser
 from typing import Callable
 
-from health_app import net, settings
-from health_app.settings import OuraConfig
+from healthopotamus import net, settings
+from healthopotamus.settings import OuraConfig
 
 AUTHORIZE_URL = "https://cloud.ouraring.com/oauth/authorize"
 TOKEN_URL = "https://api.ouraring.com/oauth/token"
@@ -135,7 +135,7 @@ def _wait_for_callback(redirect_uri: str, authorize_url: str, timeout_s: int = 3
 def get_access_token(cfg: OuraConfig, *, force_refresh: bool = False) -> str:
     tok = settings.read_secret_json(TOKEN_FILE)
     if not tok:
-        raise OuraAuthError("Not connected to Oura yet. Run: health-app oura login")
+        raise OuraAuthError("Not connected to Oura yet. Run: healthopotamus oura login")
     if force_refresh or time.time() >= tok.get("expires_at", 0) - REFRESH_MARGIN_S:
         tok = refresh(cfg, tok)
     return tok["access_token"]
@@ -152,7 +152,7 @@ def _token_request(cfg: OuraConfig, form: dict) -> dict:
     if r.status != 200:
         hint = ""
         if form["grant_type"] == "refresh_token" and r.status in (400, 401):
-            hint = " The refresh token may have been used already; run: health-app oura login"
+            hint = " The refresh token may have been used already; run: healthopotamus oura login"
         raise OuraAuthError(f"Token request failed ({r.status}): {r.body[:300]!r}.{hint}")
     body = r.json()
     record = {

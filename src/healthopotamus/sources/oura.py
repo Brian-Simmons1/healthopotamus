@@ -17,9 +17,9 @@ import time
 from datetime import date, timedelta
 from typing import Callable, Iterator
 
-from health_app import db, net
-from health_app.settings import OuraConfig
-from health_app.sources import oura_auth
+from healthopotamus import db, net
+from healthopotamus.settings import OuraConfig
+from healthopotamus.sources import oura_auth
 
 API_BASE = "https://api.ouraring.com/v2/usercollection"
 WINDOW_DAYS = 90

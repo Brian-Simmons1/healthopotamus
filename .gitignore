@@ -1,6 +1,6 @@
 # --- Personal data: never commit ---
 # The app keeps its data OUTSIDE the repo by default (see README "Where your data lives").
-# These patterns are a second line of defence in case HEALTH_APP_DATA_DIR points inside it.
+# These patterns are a second line of defence in case HEALTHOPOTAMUS_DATA_DIR points inside it.
 data/
 *.db
 *.db-journal
