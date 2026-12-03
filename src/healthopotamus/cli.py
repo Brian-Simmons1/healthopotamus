@@ -1,4 +1,4 @@
-"""Command line: healthopotamus init | oura login | sync | status | sql."""
+"""Command line: healthopotamus init | oura login | sync | import | status | sql."""
 
 from __future__ import annotations
 
@@ -45,6 +45,25 @@ def cmd_sync(args) -> int:
     return 0
 
 
+def cmd_import(args) -> int:
+    from pathlib import Path
+    from healthopotamus.sources import files
+    settings.ensure_data_dir()
+    status = 0
+    with db.connect() as conn:
+        db.migrate(conn)
+        for f in args.files:
+            try:
+                r = files.import_file(conn, Path(f))
+            except (files.UnrecognizedFile, FileNotFoundError) as e:
+                print(f"error: {e}", file=sys.stderr)
+                status = 1
+                continue
+            print(f"Imported {Path(f).name}: {r['source']} {r['kind']}, {r['rows']} rows, "
+                  f"{r['first_day']} -> {r['last_day']}")
+    return status
+
+
 def cmd_status(args) -> int:
     if not settings.db_path().exists():
         print("No database yet. Run: healthopotamus init")
@@ -61,7 +80,14 @@ def cmd_status(args) -> int:
             "SELECT endpoint, COUNT(*) n, MIN(day) first, MAX(day) last "
             "FROM oura_document GROUP BY endpoint ORDER BY endpoint"
         ):
-            print(f"  {r['endpoint']:<26} {r['n']:>6}  {r["first"]} -> {r["last"]}")
+            print(f"  {r['endpoint']:<26} {r['n']:>6}  {r['first']} -> {r['last']}")
+        print("\nImported files:")
+        for r in conn.execute(
+            "SELECT source, kind, original_name, rows, first_day, last_day, imported_at "
+            "FROM import_file ORDER BY imported_at DESC LIMIT 10"
+        ):
+            print(f"  {r['imported_at'][:10]}  {r['source']:<10} {r['kind']:<14} {r['rows']:>5} rows  "
+                  f"{r['first_day']} -> {r['last_day']}  ({r['original_name']})")
     return 0
 
 
@@ -110,6 +136,10 @@ def build_parser() -> argparse.ArgumentParser:
     ps.add_argument("sources", nargs="*", metavar="SOURCE", help="oura (default: all)")
     ps.add_argument("--full", action="store_true", help="re-fetch all history, not just recent days")
     ps.set_defaults(func=cmd_sync)
+
+    pi = sub.add_parser("import", help="import export files (e.g. Cronometer dailysummary.csv)")
+    pi.add_argument("files", nargs="+")
+    pi.set_defaults(func=cmd_import)
 
     sub.add_parser("status", help="show what's in the database").set_defaults(func=cmd_status)
 
